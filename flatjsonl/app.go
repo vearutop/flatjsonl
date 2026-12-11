@@ -83,6 +83,8 @@ func run() error {
 		startHTTPStatusServer(httpStatus, proc)
 	}
 
+	defer proc.Close() //nolint:errcheck
+
 	if err := proc.Process(); err != nil {
 		return err
 	}
