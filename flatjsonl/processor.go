@@ -32,9 +32,10 @@ type Processor struct {
 	f      Flags
 	inputs []Input
 
-	pr *progress.Progress
-	w  *Writer
-	rd *Reader
+	maxSeq int64 // Highest line sequence seen by Inspect.
+	pr     *progress.Progress
+	w      *Writer
+	rd     *Reader
 
 	includeKeys  map[string]int
 	includeRegex []*regexp.Regexp
@@ -69,6 +70,14 @@ type Processor struct {
 	inProgress int64
 
 	throttle int64
+
+	closeOnce sync.Once
+	done      chan struct{} // Closed by Close to stop background goroutines.
+
+	// Set by Inspect to collect examples and counts of keys while scanning.
+	inspect  bool
+	examples *xsync.Map[uint64, string]
+	counts   *xsync.Map[uint64, *int64]
 }
 
 // New creates Processor from config.
@@ -150,6 +159,7 @@ func NewProcessor(f Flags, cfg Config, inputs ...Input) (*Processor, error) { //
 		flKeys:                xsync.NewMap[uint64, flKey](),
 		parentHighCardinality: xsync.NewMap[uint64, bool](),
 		parentCardinality:     map[uint64]int{},
+		done:                  make(chan struct{}),
 	}
 
 	p.rd.Processor = p
@@ -844,10 +854,21 @@ func (wi *writeIterator) setValue(v Value, pk uint64, l *lineBuf) {
 	}
 }
 
+// Close releases background resources of the processor, it is safe to call more than once.
+// Call it when the processor is no longer needed, for example with defer after NewProcessor.
+func (p *Processor) Close() error { //nolint:unparam // Error is for io.Closer compatibility.
+	p.closeOnce.Do(func() { close(p.done) })
+
+	return nil
+}
+
 func (p *Processor) watchMemUsage() {
 	if p.f.MemLimit == 0 {
 		return
 	}
+
+	t := time.NewTicker(100 * time.Millisecond)
+	defer t.Stop()
 
 	for {
 		m := runtime.MemStats{}
@@ -858,7 +879,11 @@ func (p *Processor) watchMemUsage() {
 			atomic.StoreInt64(&p.throttle, 1)
 		}
 
-		time.Sleep(100 * time.Millisecond)
+		select {
+		case <-p.done:
+			return
+		case <-t.C:
+		}
 	}
 }
 

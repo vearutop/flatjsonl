@@ -379,16 +379,20 @@ func (p *Processor) scanAvailableKeys() error {
 
 					return stop
 				}
-				w.FnString = func(_ int64, flatPath []byte, pl int, path []string, value []byte) []extractor {
+				w.FnString = func(seq int64, flatPath []byte, pl int, path []string, value []byte) []extractor {
 					pk, parent := h.hashParentBytes(flatPath, pl)
 
 					x, _ := p.scanKey(pk, parent, path, TypeString, len(value) == 0)
 
+					p.noteKey(seq, pk, value)
+
 					return x
 				}
-				w.FnNumber = func(_ int64, flatPath []byte, pl int, path []string, value float64, _ []byte) {
+				w.FnNumber = func(seq int64, flatPath []byte, pl int, path []string, value float64, raw []byte) {
 					pk, parent := h.hashParentBytes(flatPath, pl)
 					isInt := float64(int(value)) == value
+
+					p.noteNumber(seq, pk, value, raw)
 
 					if isInt {
 						p.scanKey(pk, parent, path, TypeInt, value == 0)
@@ -396,13 +400,17 @@ func (p *Processor) scanAvailableKeys() error {
 						p.scanKey(pk, parent, path, TypeFloat, value == 0)
 					}
 				}
-				w.FnBool = func(_ int64, flatPath []byte, pl int, path []string, value bool) {
+				w.FnBool = func(seq int64, flatPath []byte, pl int, path []string, value bool) {
 					pk, parent := h.hashParentBytes(flatPath, pl)
 					p.scanKey(pk, parent, path, TypeBool, !value)
+
+					p.noteKey(seq, pk, strconv.AppendBool(nil, value))
 				}
-				w.FnNull = func(_ int64, flatPath []byte, pl int, path []string) {
+				w.FnNull = func(seq int64, flatPath []byte, pl int, path []string) {
 					pk, parent := h.hashParentBytes(flatPath, pl)
 					p.scanKey(pk, parent, path, TypeNull, true)
+
+					p.noteKey(seq, pk, nil)
 				}
 			}
 
