@@ -2,6 +2,7 @@ package flatjsonl
 
 import (
 	"encoding/csv"
+	"errors"
 	"fmt"
 )
 
@@ -176,17 +177,22 @@ func (c *CSVWriter) receiveRow(seq int64, values []Value) (transposedRows [][]st
 func (c *CSVWriter) Close() error {
 	c.w.Flush()
 
-	for _, tw := range c.transposed {
-		tw.w.Flush()
+	var errs []error
+	if err := c.w.Error(); err != nil {
+		errs = append(errs, fmt.Errorf("flushing CSV file %s: %w", c.fn, err))
+	}
 
-		if err := tw.f.Close(); err != nil {
-			println("failed to close transpose CSV file: " + err.Error())
+	for _, tw := range c.transposed {
+		if err := tw.Close(); err != nil {
+			errs = append(errs, err)
 		}
 	}
 
-	if c.fileWriter == nil {
-		return nil
+	if c.fileWriter != nil {
+		if err := c.f.Close(); err != nil {
+			errs = append(errs, fmt.Errorf("closing CSV file %s: %w", c.fn, err))
+		}
 	}
 
-	return c.f.Close()
+	return errors.Join(errs...)
 }

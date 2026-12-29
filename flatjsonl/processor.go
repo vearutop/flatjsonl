@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log"
 	"os"
 	"regexp"
 	"runtime"
@@ -356,10 +355,10 @@ func (p *Processor) PrepareKeys() error {
 }
 
 // WriteOutput runs second pass of reading to create the output.
-func (p *Processor) WriteOutput() error {
+func (p *Processor) WriteOutput() (err error) {
 	defer func() {
-		if err := p.w.Close(); err != nil {
-			log.Fatalf("failed to close writer: %v", err)
+		if closeErr := p.w.Close(); closeErr != nil {
+			err = errors.Join(err, fmt.Errorf("failed to close writer: %w", closeErr))
 		}
 	}()
 
