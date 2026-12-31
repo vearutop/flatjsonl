@@ -40,7 +40,7 @@ func TestNewProcessor(t *testing.T) {
 	f.PrepareOutput()
 
 	if err := os.Remove("testdata/test.sqlite"); err != nil {
-		require.Contains(t, err.Error(), "no such file or directory")
+		require.ErrorIs(t, err, os.ErrNotExist)
 	}
 
 	cj, err := os.ReadFile("testdata/config.json")
@@ -156,7 +156,7 @@ func TestNewProcessor_concurrency(t *testing.T) {
 	f.PrepareOutput()
 
 	if err := os.Remove("testdata/test.sqlite"); err != nil {
-		require.Contains(t, err.Error(), "no such file or directory")
+		require.ErrorIs(t, err, os.ErrNotExist)
 	}
 
 	cj, err := os.ReadFile("testdata/config.json")
@@ -595,7 +595,7 @@ func TestNewProcessor_sqlite(t *testing.T) {
 	f.PrepareOutput()
 
 	if err := os.Remove("testdata/test.sqlite"); err != nil {
-		require.Contains(t, err.Error(), "no such file or directory")
+		require.ErrorIs(t, err, os.ErrNotExist)
 	}
 
 	cj, err := os.ReadFile("testdata/config.json")
@@ -725,7 +725,7 @@ func TestNewProcessor_transpose_sqlite(t *testing.T) {
 	f.PrepareOutput()
 
 	if err := os.Remove("testdata/transpose.sqlite"); err != nil {
-		require.Contains(t, err.Error(), "no such file or directory")
+		require.ErrorIs(t, err, os.ErrNotExist)
 	}
 
 	cj, err := os.ReadFile("testdata/transpose_cfg.json")
@@ -998,7 +998,7 @@ func TestNewProcessor_highCardinality(t *testing.T) {
 	var cfg flatjsonl.Config
 
 	if err := os.Remove("testdata/high_cardinality.sqlite"); err != nil {
-		require.Contains(t, err.Error(), "no such file or directory")
+		require.ErrorIs(t, err, os.ErrNotExist)
 	}
 
 	proc, err := flatjsonl.NewProcessor(f, cfg, f.Inputs()...)

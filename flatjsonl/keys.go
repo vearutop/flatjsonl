@@ -659,6 +659,10 @@ func (p *Processor) addIncludeKey(k string, i *int) {
 	}
 
 	p.includeKeys[k] = *i
+	if p.f.ShowKeysConfig {
+		p.selectedKeys = append(p.selectedKeys, k)
+	}
+
 	*i++
 }
 

@@ -38,6 +38,7 @@ type Processor struct {
 	rd     *Reader
 
 	includeKeys  map[string]int
+	selectedKeys []string // Input order before prepareKeys merges columns with the same replacement.
 	includeRegex []*regexp.Regexp
 	excludeRegex []*regexp.Regexp
 	replaceRegex map[*regexp.Regexp]string
@@ -379,6 +380,23 @@ func (p *Processor) WriteOutput() error {
 }
 
 func (p *Processor) maybeShowKeys() error {
+	if p.f.ShowKeysConfig {
+		if len(p.selectedKeys) == 0 {
+			return errors.New("no keys selected for the configuration")
+		}
+
+		cfg := p.cfg
+		cfg.IncludeKeys = p.selectedKeys
+		cfg.IncludeKeysRegex = nil // A regex would trigger another scan.
+
+		enc := json.NewEncoder(p.Stdout)
+		enc.SetIndent("", "  ")
+
+		if err := enc.Encode(cfg); err != nil {
+			return fmt.Errorf("write keys configuration: %w", err)
+		}
+	}
+
 	if p.f.ShowKeysFlat {
 		if _, err := fmt.Fprintln(p.Stdout, "keys:"); err != nil {
 			println(err.Error())

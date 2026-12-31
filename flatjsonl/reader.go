@@ -99,7 +99,9 @@ func (rd *Reader) session(in Input, task string) (sess *readSession, err error) 
 	)
 
 	if in.FileName != "" {
-		fj, err := os.Open(in.FileName)
+		var fj *os.File
+
+		fj, err = os.Open(in.FileName)
 		if err != nil {
 			return nil, fmt.Errorf("failed to open file %s: %w", in, err)
 		}
@@ -112,6 +114,7 @@ func (rd *Reader) session(in Input, task string) (sess *readSession, err error) 
 			}
 		}()
 
+		sess.fj = fj
 		r = fj
 
 		switch {

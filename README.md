@@ -64,7 +64,8 @@ e.g. `.deeper.subProperty.[0].foo`.
 
 String values are checked for JSON contents and are also traversed if JSON is found (with `-extract-strings` flag).
 
-If `includeKeys` is not empty in [configuration file](#configuration-file), first pass is skipped.
+If `includeKeys` is not empty and `includeKeysRegex` is empty in the
+[configuration file](#configuration-file), the first pass is skipped.
 
 ## Install
 
@@ -187,6 +188,8 @@ Usage of flatjsonl:
         Use unique tail segment converted to snake_case as key.
   -show-json-schema
         Show hierarchy as JSON schema.
+  -show-keys-config
+        Print a reusable JSON configuration with the selected keys.
   -show-keys-flat
         Show all available keys as flat list.
   -show-keys-hier
@@ -323,6 +326,19 @@ Show flat list of keys found in first 100 (or less) lines of `events.jsonl`.
 ```
 flatjsonl -max-lines 100 -show-keys-flat events.jsonl
 ```
+
+Save the selected keys and reuse them to skip the scan on later imports:
+
+```
+flatjsonl -show-keys-config events.jsonl > keys.json
+flatjsonl -config keys.json -csv report.csv events.jsonl
+```
+
+The first command only scans keys. Add `-csv first.csv` to export data at the same time.
+The saved config keeps input key names in selection order, resolves `includeKeysRegex`
+to explicit keys and retains other config settings, including column replacements.
+Pass any command-line options such as `-extract-strings` again on subsequent runs.
+New keys are ignored until you regenerate the config. Skipping the scan also skips type inference.
 
 Import data from `part1.log`, `part2.log`, `part3.log` into `part1.log.csv` with keys converted to snake_case 
 unique tails and with columns matched from line prefix (for lines formatted as `<prefix> {<json>}`).
