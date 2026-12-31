@@ -63,6 +63,7 @@ type Flags struct {
 	ShowKeysFlat   bool
 	ShowKeysHier   bool
 	ShowKeysInfo   bool
+	ShowKeysConfig bool
 	ShowJSONSchema bool
 
 	Concurrency int
@@ -105,6 +106,7 @@ func (f *Flags) Register() {
 	flag.BoolVar(&f.ShowKeysFlat, "show-keys-flat", false, "Show all available keys as flat list.")
 	flag.BoolVar(&f.ShowKeysHier, "show-keys-hier", false, "Show all available keys as hierarchy.")
 	flag.BoolVar(&f.ShowKeysInfo, "show-keys-info", false, "Show keys, their replaces and types.")
+	flag.BoolVar(&f.ShowKeysConfig, "show-keys-config", false, "Print a reusable JSON configuration with the selected keys.")
 	flag.BoolVar(&f.ShowJSONSchema, "show-json-schema", false, "Show hierarchy as JSON schema.")
 	flag.BoolVar(&f.SkipZeroCols, "skip-zero-cols", false, "Skip columns with zero values.")
 	flag.BoolVar(&f.AddSequence, "add-sequence", false, "Add auto incremented sequence number.")
@@ -177,7 +179,7 @@ func (f *Flags) LoadNetrieDB(fn string) error {
 func (f *Flags) Parse() {
 	flag.Parse()
 
-	if f.Output == "" && !f.ShowKeysHier && !f.ShowKeysFlat && !f.ShowKeysInfo && !f.ShowJSONSchema {
+	if f.Output == "" && !f.ShowKeysHier && !f.ShowKeysFlat && !f.ShowKeysInfo && !f.ShowKeysConfig && !f.ShowJSONSchema {
 		inputs := f.Inputs()
 
 		if len(inputs) > 0 && f.CSV == "" && f.Parquet == "" && f.DuckDB == "" && f.SQLite == "" && f.Raw == "" && f.PGDump == "" {
